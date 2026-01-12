@@ -2,6 +2,7 @@ package main
 
 import (
 	rl "github.com/gen2brain/raylib-go/raylib"
+	"math"
 )
 
 const (
@@ -18,19 +19,50 @@ func main() {
 	rl.SetTargetFPS(60)
 	rl.ToggleFullscreen()
 
-	// generating canvas mesh
-	var tilemap GlyphMap
-	tilemap.Width = 80
-	tilemap.Height = 45
-	tilemap.InitializeCanvas()
-
+	tile := InitializeCanvas(80, 45, 12, "basic.vs", "basic.fs", "cp437_12x12.png", 12)
 
 	// game loop
+	count := uint32(0)
+	frame := uint32(0)
+	frameMax := uint32(128)
+	silly := uint32(0)
+	sillyMax := uint32(tile.Material.Rows*tile.Material.Columns)
 	for !rl.WindowShouldClose() {
+
+		frameFactor := float64(frame)/float64(frameMax)
+		red := float32(math.Sin(frameFactor * 2.0*math.Pi + 0.00*math.Pi))
+		blu := float32(math.Sin(frameFactor * 2.0*math.Pi + 0.66*math.Pi))
+		grn := float32(math.Sin(frameFactor * 2.0*math.Pi + 1.33*math.Pi))
+		newFg := FloatColor{red, blu, grn, 1.0}
+		newBg := FloatColor{red*0.2, blu*0.2, grn*0.2, 1.0}
+
+		for i := uint32(0); i < tile.Height; i++ {
+			offset := (count + (tile.Height - i)) % tile.Width
+			counter := (count + i + (tile.Width/2)) % tile.Width
+			tile.WriteUv(silly, count, i)
+			tile.WriteColor(newFg, offset, i, false)
+			tile.WriteColor(newBg, counter, i, true)
+			silly = silly + 1
+			if silly >= sillyMax {
+				silly = 0
+			}
+		}
+		tile.UpdateAttribute(AttribUv)
+		tile.UpdateAttribute(AttribFg)
+		tile.UpdateAttribute(AttribBg)
+
+		count = count + 1
+		if count >= tile.Width {
+			count = 0
+		}
+		frame = frame + 1
+		if frame >= frameMax {
+			frame = 0
+		}
 
 		rl.BeginDrawing()
 			rl.ClearBackground(rl.Maroon)
-			tilemap.Canvas.Draw()
+			tile.Draw()
 		rl.EndDrawing()
 	}
 }
