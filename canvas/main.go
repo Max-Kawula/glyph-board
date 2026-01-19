@@ -410,10 +410,10 @@ func InitializeCanvas(width, height int, vs, fs, tx string, fontSz, scale int) C
 }
 
 
-func LoadXpClip(xpName string, material CanvasMaterial) Clip {
+func LoadXpClip(xpName string, layer int, material CanvasMaterial) Clip {
 	
 	var clip Clip
-	xpData, err := rex.Import(xpName)
+	xpData, err := rex.ImportLayer(xpName, layer)
 	if err != nil {
 		rl.TraceLog(rl.LogWarning, "Error loading XP file!")
 		return clip
@@ -431,19 +431,28 @@ func LoadXpClip(xpName string, material CanvasMaterial) Clip {
 	// package im using loads it as array of structs
 	// perhaps todo is return ImageData as struct of arrays?
 	for i := 0; i < cellCount; i++ {
-		glyph := int(xpData.Cells[i].Glyph)
+		xpCell := xpData.Cells[i]
+		glyph := int(xpCell.Glyph)
 		glyphBox := GlyphToBox(glyph, material)
-		fg := FloatColor{
-			float32(xpData.Cells[i].R_f)/255.0,
-			float32(xpData.Cells[i].G_f)/255.0,
-			float32(xpData.Cells[i].B_f)/255.0,
-			1.0,
-		}
-		bg := FloatColor{
-			float32(xpData.Cells[i].R_b)/255.0,
-			float32(xpData.Cells[i].G_b)/255.0,
-			float32(xpData.Cells[i].B_b)/255.0,
-			1.0,
+
+		// handle 'undrawn' pixels
+		var fg, bg FloatColor
+		if xpCell.Undrawn() {
+			fg = FloatColor{1.0, 1.0, 1.0, 1.0}
+			bg = FloatColor{0.0, 0.0, 0.0, 1.0}
+		} else {
+			fg = FloatColor{
+			       float32(xpData.Cells[i].R_f)/255.0,
+			       float32(xpData.Cells[i].G_f)/255.0,
+			       float32(xpData.Cells[i].B_f)/255.0,
+			       1.0,
+			}
+			bg = FloatColor{
+				float32(xpData.Cells[i].R_b)/255.0,
+				float32(xpData.Cells[i].G_b)/255.0,
+				float32(xpData.Cells[i].B_b)/255.0,
+				1.0,
+			}
 		}
 
 		SetUv(clip.Uv, i, glyphBox)

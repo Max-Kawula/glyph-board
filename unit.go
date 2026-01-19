@@ -28,3 +28,35 @@ func (u *Unit) Move() {
 		u.PosY = u.PosY + deltaY
 	}
 }
+
+func (u *Unit) MoveAndCollide(m Map) {
+
+	var newPosX, newPosY int
+
+	deltaX := Bint(rl.IsKeyPressed(rl.KeyD)) - Bint(rl.IsKeyPressed(rl.KeyA))
+	deltaY := Bint(rl.IsKeyPressed(rl.KeyS)) - Bint(rl.IsKeyPressed(rl.KeyW))
+	if deltaX | deltaY == 0 {
+		return
+	}
+
+	// logic to prevent movement in more than one direction
+	if deltaX != 0 {
+		deltaY = 0
+	}
+
+	newPosY = u.PosY + deltaY
+	newPosX = u.PosX + deltaX
+
+	index := canvas.CoordToIndex(newPosX, newPosY, m.Width, m.Height)
+	if index == -1 {
+		return
+	}
+
+	if m.Tile[index] != 0 {
+		return
+	}
+
+	u.PosX = newPosX
+	u.PosY = newPosY
+	return
+}

@@ -10,6 +10,7 @@ import (
 	//rl "github.com/gen2brain/raylib-go/raylib"
 	//canvas "glyph-forge/canvas"
 	//"unsafe"
+	rex "glyph-forge/reximage"
 )
 
 const (
@@ -22,3 +23,19 @@ type Map struct {
 	Tile []int
 }
 
+func LoadXpMap(xpName string, layer int) (newMap Map) {
+
+	xpData, err := rex.ImportLayer(xpName, layer)
+	if err != nil {
+		return
+	}
+
+	newMap.Width = xpData.Width
+	newMap.Height = xpData.Height
+	newMap.Tile = make([]int, newMap.Width*newMap.Height)
+
+	for i := 0; i < newMap.Width*newMap.Height; i++ {
+		newMap.Tile[i] = int(xpData.Cells[i].Glyph)
+	}
+	return
+}

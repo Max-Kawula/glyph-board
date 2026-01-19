@@ -32,12 +32,14 @@ func main() {
 	guy.PosX = 18
 	guy.PosY = 24
 	guy.Char = canvas.GenerateChar(119, Gold, Black, tile.Material)
-	clipping := canvas.LoadXpClip("assets/testpattern.xp", tile.Material)
+	clipping := canvas.LoadXpClip("assets/snowvillage.xp", 1, tile.Material)
+
+	tileMap := LoadXpMap("assets/snowvillage.xp", 2)
 
 	for !rl.WindowShouldClose() {
 
 		// any game logic?
-		guy.Move()
+		guy.MoveAndCollide(tileMap)
 
 		// reset canvas
 		canvas.ClearUv(tile.Uv, tile.Material, 0)
