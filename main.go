@@ -27,7 +27,7 @@ func main() {
 	//Green := canvas.FloatColor{ 0.0, 1.0, 0.0, 1.0 }
 	//Blue  := canvas.FloatColor{ 0.0, 0.0, 1.0, 1.0 }
 
-	tile := canvas.InitializeCanvas(48, 27, "assets/basic.vs", "assets/basic.fs", "assets/cp437_20x20.png", 20, 2);
+	tile := canvas.InitializeCanvas(80, 45, "assets/basic.vs", "assets/basic.fs", "assets/cp437_12x12.png", 12, 2);
 	var guy Unit
 	guy.PosX = 18
 	guy.PosY = 24
@@ -45,7 +45,7 @@ func main() {
 		canvas.ClearColor(tile.Bg, Black)
 
 		// draw map
-		canvas.ClipToCanvas(clipping, tile, 0, -16)
+		canvas.ClipToCanvas(clipping, tile, 0, 0)
 
 		// draw char
 		canvas.CharToCanvas(guy.Char, tile, guy.PosX, guy.PosY)
