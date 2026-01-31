@@ -1,17 +1,24 @@
 package main
 
+//#include "rlgl.h"
+import "C"
 import (
 	rl "github.com/gen2brain/raylib-go/raylib"
-	canvas "glyph-forge/canvas"
 	//"math"
+	"log"
+	cnvs "glyph-forge/canvas"
 )
 
 const (
 	ScreenWidth int32 = 1920
 	ScreenHeight int32 = 1080
+	// i moved these constants to raylib-canvas
+	//DefaultFont string = "assets/cp437_12x12.png"
+	//DefaultVs string = "assets/basic.vs"
+	//DefaultFs string = "assets/basic.fs"
 )
 
-
+// lets go over my made up scenario. let's say im planning on loading the level.
 
 func main() {
 	rl.InitWindow(ScreenWidth, ScreenHeight, "texture test")
@@ -20,44 +27,70 @@ func main() {
 	rl.SetTargetFPS(60)
 	rl.ToggleFullscreen()
 	
-	White := canvas.FloatColor{ 1.0, 1.0, 1.0, 1.0 }
-	Black := canvas.FloatColor{ 0.0, 0.0, 0.0, 1.0 }
-	//Red   := canvas.FloatColor{ 1.0, 0.0, 0.0, 1.0 }
-	Gold  := canvas.FloatColor{ 0.87, 0.46, 0.20, 1.0}
-	//Green := canvas.FloatColor{ 0.0, 1.0, 0.0, 1.0 }
-	//Blue  := canvas.FloatColor{ 0.0, 0.0, 1.0, 1.0 }
+	var err error
+	var brush cnvs.Brush
+	brush.FontW = 12
+	brush.FontH = 12
+	brush.ImgW = 192
+	brush.ImgH = 192
+	brush.Row = 16
+	brush.Col = 16
+	brush.ImagePath = "assets/cp437_12x12.png"
+	brush.Initialize()
+	err = brush.Validate(true)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	tile := canvas.InitializeCanvas(80, 45, "assets/basic.vs", "assets/basic.fs", "assets/cp437_12x12.png", 12, 2);
-	var guy Unit
-	guy.PosX = 18
-	guy.PosY = 24
-	guy.Char = canvas.GenerateChar(119, Gold, Black, tile.Material)
-	clipping := canvas.LoadXpClip("assets/snowvillage.xp", 1, tile.Material)
+	var glyphMesh GlyphMesh
+	glyphMesh.Cnvs.Width = 80
+	glyphMesh.Cnvs.Height = 45
+	glyphMesh.Cnvs.CellCount = 80*45
+	glyphMesh.Cnvs.Brsh = &brush
+	glyphMesh.Cnvs.Initialize()
+	err = glyphMesh.Cnvs.Validate(true)
+	err = glyphMesh.UploadCanvas(2)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	tileMap := LoadXpMap("assets/snowvillage.xp", 2)
+	var worldMap cnvs.Canvas
+	worldMap.Brsh = glyphMesh.Cnvs.Brsh
+	worldMap.Width = 60
+	worldMap.Height = 60
+	worldMap.CellCount = 60*60
+	worldMap.Initialize()
+	err = worldMap.Validate(true)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// XpToTileData is not reading shit, at least not right!
+	tiles, err := ImportXp("assets/snow_entrance.xp")
+	if err != nil {
+		log.Fatal(err)
+	}
+	worldMap.EncodeUvData(tiles[0].Glyph)
+	worldMap.EncodeColorData(tiles[0].Color)
+	cnvs.CanvasCopy(worldMap, glyphMesh.Cnvs, 0, 0)
+	glyphMesh.UpdateAttribute(AttribUv)
+	glyphMesh.UpdateAttribute(AttribFg)
+	glyphMesh.UpdateAttribute(AttribBg)
 
 	for !rl.WindowShouldClose() {
 
-		// any game logic?
-		guy.MoveAndCollide(tileMap)
+		//table.Cnvs.ClearUv(0)
+		//table.Cnvs.ClearColor([4]uint8{255,255,255,255}, 0)
+		//table.Cnvs.ClearColor([4]uint8{  0,  0,  0,255}, 1)
 
-		// reset canvas
-		canvas.ClearUv(tile.Uv, tile.Material, 0)
-		canvas.ClearColor(tile.Fg, White)
-		canvas.ClearColor(tile.Bg, Black)
-
-		// draw map
-		canvas.ClipToCanvas(clipping, tile, 0, 0)
-
-		// draw char
-		canvas.CharToCanvas(guy.Char, tile, guy.PosX, guy.PosY)
-		tile.UpdateAttribute(canvas.AttribUv)
-		tile.UpdateAttribute(canvas.AttribFg)
-		tile.UpdateAttribute(canvas.AttribBg)
+		//table.UpdateAttribute(AttribUv)
+		//table.UpdateAttribute(AttribFg)
+		//table.UpdateAttribute(AttribBg)
 
 		rl.BeginDrawing()
 			rl.ClearBackground(rl.SkyBlue)
-			tile.Draw()
+			DrawGlyphMesh(glyphMesh)
 		rl.EndDrawing()
 	}
+	glyphMesh.Unload()
 }
