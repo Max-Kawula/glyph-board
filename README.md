@@ -1,10 +1,15 @@
-# what now?
-I suppose our project is now based on a couple of.. objects?
-GlyphMap (Name pending)
-CanvasData
+# Glyph-Board
+![demo](/media/glyphs.mkv)
+ASCII-based engine using raylib-go bindings.
 
-**GlyphMap**
-This is the object the core game logic will deal wit:h.
+Glyphs are drawn on screen using a mesh and dynamically updating the UV coordinates and colors. The canvas module is written to be independent of any graphical implementation (just exports float32 values). The canvas module abstracts modification of vertex buffer in favor of simple drawing commands. This diagram shows how the vertex data is organized:
+![graph](/media/CanvasInfo.png)
+
+This is still in very early stages. I may release canvas separately once it has desired modularity from the Glyph-Board project. 
+
+# Image format
+Image format is based on rexpaint's xp file specification.
+https://www.gridsagegames.com/rexpaint/
 
 # LICENSING
 ---
@@ -30,7 +35,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE 
 SOFTWARE.
 ```
-
 
 ### Dependencies
 **raylib-go** https://github.com/gen2brain/raylib-go

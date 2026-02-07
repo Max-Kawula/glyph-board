@@ -7,90 +7,74 @@ import (
 	//"math"
 	"log"
 	cnvs "glyph-forge/canvas"
+	"fmt"
 )
 
 const (
 	ScreenWidth int32 = 1920
 	ScreenHeight int32 = 1080
-	// i moved these constants to raylib-canvas
-	//DefaultFont string = "assets/cp437_12x12.png"
-	//DefaultVs string = "assets/basic.vs"
-	//DefaultFs string = "assets/basic.fs"
 )
-
-// lets go over my made up scenario. let's say im planning on loading the level.
 
 func main() {
 	rl.InitWindow(ScreenWidth, ScreenHeight, "texture test")
-	defer rl.CloseWindow()
 
 	rl.SetTargetFPS(60)
 	rl.ToggleFullscreen()
 	
 	var err error
-	var brush cnvs.Brush
-	brush.FontW = 12
-	brush.FontH = 12
-	brush.ImgW = 192
-	brush.ImgH = 192
-	brush.Row = 16
-	brush.Col = 16
-	brush.ImagePath = "assets/cp437_12x12.png"
-	brush.Initialize()
-	err = brush.Validate(true)
+	// this exists in here because brush presets do not precompute
+	// the glyphtables. TODO FIXME later
+	cnvs.BrushPreset[0].Initialize()
+	err = cnvs.BrushPreset[0].Validate(true)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	var glyphMesh GlyphMesh
-	glyphMesh.Cnvs.Width = 80
-	glyphMesh.Cnvs.Height = 45
-	glyphMesh.Cnvs.CellCount = 80*45
-	glyphMesh.Cnvs.Brsh = &brush
-	glyphMesh.Cnvs.Initialize()
-	err = glyphMesh.Cnvs.Validate(true)
-	err = glyphMesh.UploadCanvas(2)
-	if err != nil {
-		log.Fatal(err)
-	}
+	fmt.Println(cnvs.BrushPreset[0].Table)
 
-	var worldMap cnvs.Canvas
-	worldMap.Brsh = glyphMesh.Cnvs.Brsh
-	worldMap.Width = 60
-	worldMap.Height = 60
-	worldMap.CellCount = 60*60
-	worldMap.Initialize()
-	err = worldMap.Validate(true)
-	if err != nil {
-		log.Fatal(err)
-	}
+	gameState, err := GameInitialize(80, 45, 0)
 
-	// XpToTileData is not reading shit, at least not right!
+	// load xp file as basis for world
 	tiles, err := ImportXp("assets/snow_entrance.xp")
 	if err != nil {
 		log.Fatal(err)
 	}
-	worldMap.EncodeUvData(tiles[0].Glyph)
-	worldMap.EncodeColorData(tiles[0].Color)
-	cnvs.CanvasCopy(worldMap, glyphMesh.Cnvs, 0, 0)
-	glyphMesh.UpdateAttribute(AttribUv)
-	glyphMesh.UpdateAttribute(AttribFg)
-	glyphMesh.UpdateAttribute(AttribBg)
-
-	for !rl.WindowShouldClose() {
-
-		//table.Cnvs.ClearUv(0)
-		//table.Cnvs.ClearColor([4]uint8{255,255,255,255}, 0)
-		//table.Cnvs.ClearColor([4]uint8{  0,  0,  0,255}, 1)
-
-		//table.UpdateAttribute(AttribUv)
-		//table.UpdateAttribute(AttribFg)
-		//table.UpdateAttribute(AttribBg)
-
-		rl.BeginDrawing()
-			rl.ClearBackground(rl.SkyBlue)
-			DrawGlyphMesh(glyphMesh)
-		rl.EndDrawing()
+	// create render object
+	gameState.Background.Brsh = &cnvs.BrushPreset[0]
+	gameState.Background.Width = tiles[0].Width
+	gameState.Background.Height = tiles[0].Height
+	gameState.Background.CellCount = tiles[0].Width*tiles[0].Height
+	gameState.Background.Initialize()
+	err = gameState.Background.Validate(true)
+	if err != nil {
+		log.Fatal(err)
 	}
-	glyphMesh.Unload()
+	gameState.Background.EncodeUvData(tiles[0].Glyph)
+	gameState.Background.EncodeColorData(tiles[0].Color)
+
+	// create world shit
+	gameState.WorldMap.Width = tiles[1].Width
+	gameState.WorldMap.Height = tiles[1].Height
+	gameState.WorldMap.Tile = tiles[1].Glyph
+	//gameState.WorldMap.Tile = make([]int, tiles[1].Width*tiles[1].Height)
+	//copy(tiles[1].Glyph, gameState.WorldMap.Tile)
+
+	// place player
+	gameState.Units[UnitPlayer].Glyph = 119
+	gameState.Units[UnitPlayer].Fg = [4]uint8{205, 50, 0, 255}
+	gameState.Units[UnitPlayer].Bg = [4]uint8{0,0,0,255}
+	gameState.Units[UnitPlayer].PosX = 30
+	gameState.Units[UnitPlayer].PosY = 30
+
+	// add random
+	gameState.Units[1].Glyph = 117
+	gameState.Units[1].Fg = [4]uint8{0, 150, 205, 255}
+	gameState.Units[1].Bg = [4]uint8{0,0,0,255}
+	gameState.Units[1].PosX = 20
+	gameState.Units[1].PosY = 40
+
+	// gameplay loop
+	for !rl.WindowShouldClose() {
+		GameStateSelect(&gameState)
+	}
 }

@@ -52,7 +52,46 @@ func UploadBuffer(buffer []float32, attrib, compSize int, dynamic bool) (id uint
 }
 
 // i hate this function but i swear it's efficient
-func (gly *GlyphMesh) UpdateAttribute(attrib int) {
+// we should make a version that updates ALL attributes lol
+func (gly *GlyphMesh) UpdateAttribute() {
+	var buffer []float32
+	var compCount int
+	var vboId C.uint
+	var data unsafe.Pointer
+	var size C.int
+
+	if gly.VaoId <= 0 {
+		return
+	}
+
+	buffer = gly.Cnvs.Uv
+	compCount = 2*gly.Cnvs.CellCount*4
+	vboId = C.uint(gly.VboId[AttribUv])
+	data = unsafe.Pointer(&buffer[0])
+	size = C.int(unsafe.Sizeof(buffer[0]) * uintptr(compCount))
+	C.rlUpdateVertexBuffer(vboId, data, size, 0)
+	
+	buffer = gly.Cnvs.Fg
+	compCount = 4*gly.Cnvs.CellCount*4
+	vboId = C.uint(gly.VboId[AttribFg])
+	data = unsafe.Pointer(&buffer[0])
+	size = C.int(unsafe.Sizeof(buffer[0]) * uintptr(compCount))
+	C.rlUpdateVertexBuffer(vboId, data, size, 0)
+	
+	buffer = gly.Cnvs.Bg
+	compCount = 4*gly.Cnvs.CellCount*4
+	vboId = C.uint(gly.VboId[AttribBg])
+	data = unsafe.Pointer(&buffer[0])
+	size = C.int(unsafe.Sizeof(buffer[0]) * uintptr(compCount))
+	C.rlUpdateVertexBuffer(vboId, data, size, 0)
+
+	runtime.KeepAlive(buffer)
+	return
+}
+
+// DEPRECATED FUNCTION
+// I don't really update it until all has been done anyways
+func (gly *GlyphMesh) UpdateAttributeNo(attrib int) {
 	var buffer []float32
 	var compCount int
 	var vboId C.uint
@@ -89,7 +128,14 @@ func (gly *GlyphMesh) UpdateAttribute(attrib int) {
 }
 
 // have a canvas generated first!
-func (gly *GlyphMesh) UploadCanvas(scale int) (err error) {
+func (gly *GlyphMesh) UploadCanvas() (err error) {
+	scale := float32(gly.Cnvs.Brsh.Scale)
+
+	err = gly.Cnvs.Validate(true)
+	if err != nil {
+		return
+	}
+
 	if gly.Cnvs.Brsh == nil {
 		err = errors.New("Brush not initialized.")
 		return
@@ -105,7 +151,7 @@ func (gly *GlyphMesh) UploadCanvas(scale int) (err error) {
 	rl.SetShaderValueMatrix(
 		gly.Shader,
 		locations[rl.ShaderLocMatrixProjection],
-		rl.MatrixOrtho(0.0, 1920.0/float32(scale), -1080.0/float32(scale), 0.0, 0.1, 2.0),
+		rl.MatrixOrtho(0.0, 1920.0/scale, -1080.0/scale, 0.0, 0.1, 2.0),
 	)
 
 	// Upload texture
@@ -157,4 +203,14 @@ func (gly *GlyphMesh) Unload() {
 	for i := 0; i < VboTotal; i++ {
 		C.rlUnloadVertexBuffer(C.uint(gly.VboId[i]))
 	}
+}
+
+/////////////////////////////
+////// HELPER SHIT IDK //////
+/////////////////////////////
+func (gly *GlyphMesh) DrawUnit(u Unit) {
+	gly.Cnvs.WriteUv(u.Glyph, u.PosX, u.PosY)
+	gly.Cnvs.WriteColor(u.Fg, u.PosX, u.PosY, 0)
+	gly.Cnvs.WriteColor(u.Bg, u.PosX, u.PosY, 1)
+	return
 }
